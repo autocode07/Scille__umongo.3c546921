@@ -284,7 +284,7 @@ class ObjectIdField(BaseField, ma_bonus_fields.ObjectId):
     pass
 
 
-class ReferenceField(BaseField, ma_bonus_fields.Reference):
+class ReferenceField(ma_bonus_fields.Reference):
 
     def __init__(self, document, *args, reference_cls=Reference, **kwargs):
         """
