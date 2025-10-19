@@ -76,9 +76,6 @@ class BaseDataProxy:
         self.clear_modified()
         self._add_missing_fields()
 
-    def dump(self):
-        return self.schema.dump(self._data)
-
     def _mark_as_modified(self, key):
         self._modified_data.add(key)
 
@@ -135,16 +132,6 @@ class BaseDataProxy:
         name, _ = self._get_field(name, to_raise)
         return self._data[name]
 
-    def set(self, name, value, to_raise=KeyError):
-        name, field = self._get_field(name, to_raise)
-        if value is None and not getattr(field, 'allow_none', False):
-            raise ValidationError(field.error_messages['null'])
-        if value is not None:
-            value = field._deserialize(value, name, None)
-            field._validate(value)
-        self._data[name] = value
-        self._mark_as_modified(name)
-
     def delete(self, name, to_raise=KeyError):
         name, field = self._get_field(name, to_raise)
         default = field.default
@@ -180,11 +167,6 @@ class BaseDataProxy:
         for v in self._data.values():
             if isinstance(v, BaseDataObject):
                 v.clear_modified()
-
-    def is_modified(self):
-        return (bool(self._modified_data) or
-            any(isinstance(v, BaseDataObject) and v.is_modified()
-                for v in self._data.values()))
 
     def _collect_partial_fields(self, loaded_fields, as_mongo_fields=False):
         if as_mongo_fields:
