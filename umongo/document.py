@@ -159,27 +159,6 @@ class DocumentImplementation(BaseDataObject, Implementation, metaclass=MetaDocum
             return isinstance(self, other.document_cls) and self.pk == other.pk
         return NotImplemented
 
-    def clone(self):
-        """Return a copy of this Document as a new Document instance
-
-        All fields are deep-copied except the _id field.
-        """
-        new = self.__class__()
-        data = deepcopy(self._data._data)
-        # Replace ID with new ID ("missing" unless a default value is provided)
-        data['_id'] = new._data._data['_id']
-        new._data._data = data
-        new._data._modified_data = set(data.keys())
-        return new
-
-    @property
-    def collection(self):
-        """
-        Return the collection used by this document class
-        """
-        # Cannot implicitly access to the class's property
-        return type(self).collection
-
     @property
     def pk(self):
         """
@@ -259,23 +238,11 @@ class DocumentImplementation(BaseDataObject, Implementation, metaclass=MetaDocum
         """
         self._data.clear_modified()
 
-    def is_modified(self):
-        """
-        Returns True if and only if the document was modified since last commit.
-        """
-        return not self.is_created or self._data.is_modified()
-
     def required_validate(self):
         self._data.required_validate()
 
     def items(self):
         return self._data.items()
-
-    # Data-proxy accessor shortcuts
-
-    def __getitem__(self, name):
-        value = self._data.get(name)
-        return value if value is not missing else None
 
     def __delitem__(self, name):
         self._data.delete(name)
@@ -293,12 +260,6 @@ class DocumentImplementation(BaseDataObject, Implementation, metaclass=MetaDocum
             object.__setattr__(self, name, value)
         else:
             self._data.set(name, value, to_raise=AttributeError)
-
-    def __getattr__(self, name):
-        if name[:2] == name[-2:] == '__':
-            raise AttributeError(name)
-        value = self._data.get(name, to_raise=AttributeError)
-        return value if value is not missing else None
 
     def __delattr__(self, name):
         if not self.__real_attributes:
