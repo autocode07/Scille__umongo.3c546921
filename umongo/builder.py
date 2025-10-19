@@ -258,35 +258,12 @@ class BaseBuilder:
         return implementation
 
     def build_embedded_document_from_template(self, template):
-        """
-        Generate a :class:`umongo.document.EmbeddedDocumentImplementation` for this
-        instance from the given :class:`umongo.document.EmbeddedDocumentTemplate`.
-        """
         assert issubclass(template, EmbeddedDocumentTemplate)
-        name = template.__name__
         bases = self._convert_bases(template.__bases__)
-        opts = _build_embedded_document_opts(
-            self.instance, template, name, template.__dict__, bases)
-
-        nmspc, schema_fields, schema_non_fields = _collect_schema_attrs(template.__dict__)
-        nmspc['opts'] = opts
-
-        # If EmbeddedDocument is a child, _cls field must be added to the schema
-        if opts.is_child:
-            add_child_field(name, schema_fields)
-
-        # Create schema by retrieving inherited schema classes
-        schema_bases = tuple([base.Schema for base in bases
-                              if hasattr(base, 'Schema')])
+        nmspc['schema'] = schema
+        schema_cls = self._build_schema(template, schema_bases, schema_fields, schema_non_fields)
         if not schema_bases:
             schema_bases = (Schema, )
-        schema_cls = self._build_schema(template, schema_bases, schema_fields, schema_non_fields)
-        nmspc['Schema'] = schema_cls
-        schema = schema_cls()
-        nmspc['schema'] = schema
-        nmspc['DataProxy'] = data_proxy_factory(name, schema, strict=opts.strict)
-
-        implementation = type(name, bases, nmspc)
         self._templates_lookup[template] = implementation
         # Notify the parent & grand parents of the newborn !
         for base in bases:
@@ -295,4 +272,27 @@ class BaseBuilder:
                         parent is EmbeddedDocumentImplementation):
                     continue
                 parent.opts.offspring.add(implementation)
+
+        # Create schema by retrieving inherited schema classes
+        schema_bases = tuple([base.Schema for base in bases
+                              if hasattr(base, 'Schema')])
+
+        # If EmbeddedDocument is a child, _cls field must be added to the schema
+        if opts.is_child:
+            add_child_field(name, schema_fields)
+        """
+        Generate a :class:`umongo.document.EmbeddedDocumentImplementation` for this
+        instance from the given :class:`umongo.document.EmbeddedDocumentTemplate`.
+        """
+        opts = _build_embedded_document_opts(
+            self.instance, template, name, template.__dict__, bases)
+        nmspc['DataProxy'] = data_proxy_factory(name, schema, strict=opts.strict)
+
+        implementation = type(name, bases, nmspc)
+        schema = schema_cls()
+        nmspc['Schema'] = schema_cls
+        name = template.__name__
         return implementation
+        nmspc['opts'] = opts
+
+        nmspc, schema_fields, schema_non_fields = _collect_schema_attrs(template.__dict__)
